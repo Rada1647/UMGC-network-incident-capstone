@@ -23,7 +23,15 @@ The suite emits a Starlette/httpx deprecation warning and coverage's dashboard-n
 
 ### GitHub status
 
-The user supplied the destination [Rada1647/UMGC-network-incident-capstone](https://github.com/Rada1647/UMGC-network-incident-capstone), replacing the initially requested repository name. The authenticated GitHub connector confirmed that it is **private** and grants push/admin access. The user approved adding this repository to the existing app's selected-repository access. Upload and GitHub Actions verification are in progress; local results alone do not establish a successful Actions run.
+The user supplied the destination [Rada1647/UMGC-network-incident-capstone](https://github.com/Rada1647/UMGC-network-incident-capstone), replacing the initially requested repository name. The authenticated GitHub connector confirmed that it is **private** and grants push/admin access. The user approved adding this repository to the existing app's selected-repository access. The project was uploaded honoring `.gitignore`, and the repository's pre-existing Apache license was retained. The writable Git copy tracks `origin/main`; the original local source remains unchanged.
+
+**GitHub Actions passed:** [Capstone tests and local deployment smoke, run 42245352259](https://github.com/Rada1647/UMGC-network-incident-capstone/actions/runs/42245352259), commit `1370dd1d1e90c8e24e364ad0ac0031d25f09556d`. The existing `.github/workflows/ci.yml` ran on push without changes. The `verify` job and every step completed successfully; its logs were inspected. The runner used Ubuntu 24.04 and Python **3.12.16**, installed the exact four model-library pins, passed **14 tests in 1.874 seconds**, reported **86% coverage** (614 statements, 87 missed), and passed the clean-source smoke test.
+
+The CI artifact records 30 scored flows (**2 high, 3 medium, 25 low**). First API PID **2333** exited before replacement PID **2339** started. The entire reopened analysis matched its expected snapshot, including review status `reviewed` and timestamp `2026-11-06T15:42:00.005392Z`.
+
+The [capstone-evidence artifact](https://github.com/Rada1647/UMGC-network-incident-capstone/actions/runs/42245352259/artifacts/13516424780) was downloaded and its SHA-256 verified: `6ecb2172e0ec4b6e2030851e991c73964af59475e0d6de9a12e4b51a4885e251`. It contains test/coverage reports, smoke and service logs, expected/reopened snapshots, and the restart summary. Local copies are `evidence/capstone-evidence-42245352259.zip`, `evidence/github-run-42245352259/`, and `evidence/github-actions-run-42245352259.log`. GitHub artifact retention expires on 2027-02-05 in Japan; the local bundle preserves the downloaded evidence.
+
+No application or CI failure required a fix. The smoke verification was strengthened to compare the entire saved analysis and retain restart evidence. The CI pip-cache save reported contention with another run after all checks passed; this was nonfatal. There are **no remaining blockers to synthetic workflow verification or repository upload**.
 
 ### Remaining project evidence
 
@@ -72,7 +80,7 @@ All five runs completed processing within the design target of 10 seconds. These
 | Item | Evidence to collect |
 | --- | --- |
 | Splunk integration | Edgar verifies an actual CICIDS2017 export by comparing IDs, values, and row count with normalized input. Record the source hashes, chosen columns, time zone, units, and Splunk search. |
-| Live demo | Luis runs the tests and local smoke command on Mint. In the browser, upload the verified export, save a review, restart the API, and reopen the analysis. |
+| Live demo | Pinned local and GitHub tests/smoke checks passed, including actual API restart persistence. Complete the manual Mint/browser walkthrough with the verified real Splunk export. |
 | AI evaluation | Use earlier benign training data, a separate labeled validation window, and a frozen test window. Report precision, recall, false-positive rate, and the confusion matrix for Isolation Forest and a packet-rate baseline tuned on the same validation data. Report test class counts and attack coverage. |
-| CI and collaboration | Save the GitHub Actions run link, coverage and smoke logs, screenshots, and a teammate's PR review. Record actual contributions for Edgar and Luis. |
+| CI and collaboration | Actions run, coverage/smoke logs, and evidence artifact are confirmed above. Capture any required presentation screenshots and obtain a teammate's PR review. Record actual contributions for Edgar and Luis. |
 | Presentation and position paper | Use the confirmed workflow, measured results, review evidence, and known limitations in the 10–15 minute video and Luis's 1,300-word paper. |

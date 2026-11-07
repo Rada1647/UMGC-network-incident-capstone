@@ -11,31 +11,15 @@ The local dashboard helps a security analyst decide which network flows to inves
 
 Record implementation contributions as the team reviews and commits work. The starter includes generated synthetic data for the integration demo. The team still needs to verify the CICIDS2017 normalization and Splunk round trip and evaluate detection on held-out laboratory flows.
 
-## Edgar's first task: dataset and Splunk only
+## Quick start
 
-You can do this part from a Mac, Windows PC, or Linux computer using Splunk Web in a browser. You do not need to run the Python app for this task. Use the team's existing Splunk Web address and an account allowed to upload data. Ask for that address/access if you do not have it. A native Splunk installation on your own computer is optional; supported operating systems depend on the Splunk version and hardware, so check the [Splunk system requirements](https://help.splunk.com/en/splunk-enterprise/administer/install-and-upgrade/10.6/plan-your-splunk-enterprise-installation/system-requirements-for-use-of-splunk-enterprise-on-premises) before attempting one.
+- **Try the app:** follow [Set up and run](#set-up-and-run), then [Review a flow](#review-a-flow). The generated sample lets you try the app without Splunk or a downloaded dataset.
+- **Work with a dataset in Splunk:** follow [Import and export a CSV with Splunk](#import-and-export-a-csv-with-splunk). This browser workflow is the same on macOS, Windows, and Linux.
+- **Contribute code:** run the checks under [Development and verification](#development-and-verification) before opening a pull request.
 
-1. Pick one CICIDS2017 CSV file containing timestamps and source/destination information. Keep the original file unchanged and note its download source and filename.
-2. In Splunk Web, open **Settings > Add Data > Upload** and select the CSV.
-3. Check the preview: the source type should be CSV, columns should be separate fields, and timestamps should match the file. Confirm the dataset's time zone rather than assuming your Mac/PC's local time zone.
-4. Select an index you are allowed to use. Write down its name, then review and submit the upload. If uploading is unavailable, ask the Splunk administrator for help.
-5. Open **Search & Reporting**, set the time picker to **All time** because CICIDS2017 contains historical events, and run this query. Replace `YOUR_INDEX_NAME` with your actual index; select only the uploaded source file if that index contains other data.
+## Set up and run
 
-   ```spl
-   index=YOUR_INDEX_NAME
-   | head 30
-   ```
-
-6. Export the results as **CSV** using the search's **Export** control.
-7. Send Luis the CSV, a screenshot of the search/results, the original dataset filename, the index name, and the time zone you used through the team's agreed channel. Keep raw source files, IP addresses, labels, and credentials out of GitHub demo files.
-
-This first export proves that the dataset can go into Splunk and come back out. It may contain raw dataset columns and is **not yet a dashboard-ready CSV**. Luis handles normalization and checks with Edgar before the final nine-column export in [Splunk exchange](#splunk-exchange). Keep attack labels separate from the scoring input.
-
-References: [Splunk CSV field extraction](https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/get-data-in/10.6/configure-indexed-field-extraction/extract-fields-from-files-with-structured-data) and [exporting search results](https://help.splunk.com/en/splunk-enterprise/search/search-manual/10.0/export-search-results/export-data-using-splunk-web). Button labels can vary by Splunk version.
-
-## Run the app on macOS, Windows, or Linux
-
-Install **Python 3.12** and **Git** first. A classmate must accept the GitHub collaborator invitation before cloning this private repository. In macOS/Linux **Terminal**, or Windows **PowerShell**, download the project once:
+Install **Python 3.12** and **Git** first. For this private repository, accept your GitHub collaborator invitation before cloning. In macOS/Linux **Terminal**, or Windows **PowerShell**, download the project once:
 
 ```text
 git clone https://github.com/Rada1647/UMGC-network-incident-capstone.git
@@ -115,6 +99,28 @@ FastAPI defaults to `var/` for its database, model, and asset map. `CAPSTONE_DAT
 
 Anomaly scores express relative unusualness. Review priorities combine flagged flows with repeated activity in the uploaded batch and synthetic asset importance. Each new analysis starts with `unreviewed` results. If a connection drops during a save, the dashboard reports an unknown outcome. Each new analyze submission creates a new analysis ID.
 
+## Import and export a CSV with Splunk
+
+Use Splunk Web in a browser on macOS, Windows, or Linux. This task does not require the Python app. You need a Splunk Web address and an account allowed to upload data. If you do not have them, ask your Splunk administrator. A native Splunk installation is optional; check the [system requirements](https://help.splunk.com/en/splunk-enterprise/administer/install-and-upgrade/10.6/plan-your-splunk-enterprise-installation/system-requirements-for-use-of-splunk-enterprise-on-premises) for your version and hardware before installing it.
+
+1. Pick one CICIDS2017 CSV file containing timestamps and source/destination information. Keep the original file unchanged and note its download source and filename.
+2. In Splunk Web, open **Settings > Add Data > Upload** and select the CSV.
+3. Check the preview: the source type should be CSV, columns should be separate fields, and timestamps should match the file. Confirm the dataset's time zone rather than assuming your computer's local time zone.
+4. Select an index you are allowed to use. Write down its name, then review and submit the upload. If uploading is unavailable, ask the Splunk administrator for help.
+5. Open **Search & Reporting**, set the time picker to **All time** because CICIDS2017 contains historical events, and run this query. Replace `YOUR_INDEX_NAME` with your actual index; select only the uploaded source file if that index contains other data.
+
+   ```spl
+   index=YOUR_INDEX_NAME
+   | head 30
+   ```
+
+6. Export the results as **CSV** using the search's **Export** control.
+7. Record the exported CSV, a screenshot of the search/results, the dataset filename, the search query, the index name, and the time zone used in your local verification notes. Share sanitized samples through your project's agreed channel. Keep raw source files, IP addresses, labels, and credentials out of GitHub demo files.
+
+This first export checks that data can go into Splunk and come back out. Raw dataset columns are **not yet the dashboard's required format**. Normalize the data and validate the final nine-column export using [Splunk exchange](#splunk-exchange) before uploading it to the app. Keep attack labels separate from the scoring input.
+
+References: [Splunk CSV field extraction](https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/get-data-in/10.6/configure-indexed-field-extraction/extract-fields-from-files-with-structured-data) and [exporting search results](https://help.splunk.com/en/splunk-enterprise/search/search-manual/10.0/export-search-results/export-data-using-splunk-web). Button labels can vary by Splunk version.
+
 ## Splunk exchange
 
 1. Choose CICIDS2017 flow files containing timestamps and source and destination metadata. Confirm the time zone, headers, and measurement units with the selected files. Normalize up to 10,000 rows offline, use pseudonymous host and asset IDs, and save labels separately by event ID. Generate the event ID by hashing the source file SHA-256 digest, a colon, and the one-based data row number with SHA-256.
@@ -129,7 +135,7 @@ Anomaly scores express relative unusualness. Review priorities combine flagged f
 
 3. Export the search results as CSV. Compare row counts, event IDs, and all field values against the corresponding normalized input rows before using the export as the real demo fixture. Keep raw data, labels, IP addresses, and credentials out of shared demo files. [Splunk Web export guide](https://help.splunk.com/en/splunk-enterprise/search/search-manual/10.0/export-search-results/export-data-using-splunk-web)
 
-The dashboard checks the header order and accepts 1–1,000 data rows and up to 2 MiB. It reports identical records removed and rejects conflicting duplicates and invalid rows. The API separately enforces strict JSON types, unique IDs, a 2 MiB body limit, and one active analysis. Real data preparation and the Splunk query must be validated against Edgar’s selected dataset and installation.
+The dashboard checks the header order and accepts 1–1,000 data rows and up to 2 MiB. It reports identical records removed and rejects conflicting duplicates and invalid rows. The API separately enforces strict JSON types, unique IDs, a 2 MiB body limit, and one active analysis. Validate real data preparation and the Splunk query against your selected dataset and installation.
 
 ## API and data storage
 
@@ -146,7 +152,7 @@ Send `Content-Type: application/json` on POST and PATCH. `analysis_id` is a lowe
 
 FastAPI owns all database access. A transaction saves one run and its results together. Review updates only change state and timestamp. Each model bundle records its feature order, transform, threshold, seed, split digest, package versions, and model hash. Generate or install a team-built bundle locally and restart FastAPI to load it. When a model cannot load, saved analyses remain readable if SQLite is available.
 
-## Tests and portfolio evidence
+## Development and verification
 
 macOS/Linux, from the project folder:
 
@@ -170,6 +176,6 @@ Windows PowerShell, from the project folder:
 
 The smoke test starts both services on loopback, submits the synthetic CSV through the same API client used by the dashboard, saves a review, and restarts the API to verify persistence. Follow the browser steps above to verify the dashboard interaction. With your regular API running, add `--http` to the benchmark command for your operating system to also time the client request through SQLite; it saves six synthetic analyses to that API's database.
 
-Confirmed local and GitHub Actions verification currently covers Linux/Ubuntu. The macOS and Windows commands follow Python's platform conventions but have not yet been executed on those systems. Keep the dependency pins unchanged and record the OS, Python version, command, and full error if a teammate's setup fails.
+Confirmed local and GitHub Actions verification currently covers Linux/Ubuntu. The macOS and Windows commands follow Python's platform conventions but have not yet been executed on those systems. Keep the dependency pins unchanged and include your OS, Python version, command, and full error when reporting a setup issue.
 
 The GitHub workflow runs tests, records coverage, and launches a clean source snapshot on Ubuntu. Successful runs and a downloaded evidence artifact are recorded in [verification and handoff](docs/verification.md). Retain the final run link, screenshots, and artifact for the presentation. Capture the real-data demo and review a teammate’s pull request before describing those results in the presentation or position paper.

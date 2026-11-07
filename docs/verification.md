@@ -1,5 +1,23 @@
 # Verification and handoff
 
+## Pre-Splunk AI enrichment addition (2026-11-07)
+
+Added `capstone/log_enrichment.py`, `scripts/enrich_logs.py`, a one-event synthetic NDJSON example, and [cross-platform enrichment instructions](log-enrichment.md). The command preserves the source file and all original event fields, including `message`, and adds the exact `Ai Detection` and `Ai statement` fields to a new `*_Ai.ndjson` file. It uses a configurable OpenAI Responses API model and project key, with strict structured output. No dependency pins or existing workflow configuration changed. The original CSV/Isolation Forest dashboard remains a separate supported route.
+
+Confirmed locally under the pinned Python 3.12.14 environment:
+
+| Check | Result |
+| --- | --- |
+| Full requested coverage/unittest command | **26 tests passed**, no skips, 1.364 seconds; includes 12 enrichment tests. |
+| Coverage report | **88%**, 759 statements, 89 missed; enrichment module **99%**. Dashboard still not imported and absent from the total; API client still 0% unit coverage. |
+| New enrichment tests | Original file bytes and field values preserved; exactly two fields added; invalid later input rejected before calls; no overwrite, including a publication race; provider errors/refusals/incomplete output publish no partial file; request schema and safe error handling verified using mocked API responses. |
+| Sample command with `--dry-run` | **Passed**, one synthetic event; no credentials, model calls, or enriched output. Source SHA-256: `2d42dee8b83cf32e29aa386c350d506e4f6795132af5f3dbc203ab7726c6feec`. |
+| Real-process regression smoke | **Passed**, all 30 CSV flows scored: 2 high, 3 medium, 25 low. FastAPI PID 1132139 exited before replacement PID 1132175. Entire saved analysis matched after restart, including all inputs/scores, review status `reviewed`, and timestamp `2026-11-07T04:40:03.005173Z`. |
+
+New local evidence is in ignored `evidence/tests-enrichment.txt`, `coverage-enrichment.txt`, `smoke-enrichment.txt`, and `enrichment-regression/` (including exact expected/reopened snapshots and restart summary). The default sandbox stalled the FastAPI test; the completed run used permitted local socket access. macOS/Windows commands are documented but have not been executed on those systems.
+
+**Live enrichment remains unverified.** No OpenAI key or account credits have been configured or confirmed, no billable model calls have been made, and the actual 40-event NDJSON file was not supplied. The one-event example and mocked tests establish file handling and API request/response contracts, not detection accuracy. Live assessment quality, the full-file run, and enriched JSON ingestion into Splunk remain pending. The API-key route with eligible Pro API credits was selected; account eligibility and balance still require confirmation in the user's account.
+
 ## Confirmed verification (2026-11-07, Asia/Tokyo)
 
 These results supersede the environment blockers recorded below. The original project was left intact because its `.git` directory was empty. A clean writable copy preserves the source and prior ignored evidence. No application or dependency requirements needed to change.

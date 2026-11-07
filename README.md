@@ -4,6 +4,8 @@ CMSC 495 · Group 5 · Starter prototype
 
 The local dashboard helps a security analyst decide which network flows to investigate first. It accepts a nine-column Splunk-format CSV, sends validated JSON to FastAPI, scores the flows with an offline-trained Isolation Forest, and stores the analysis and review decisions in SQLite.
 
+The project also includes a **pre-Splunk AI log enrichment command** matching the firewall-log example: read an NDJSON file, ask an OpenAI model to assess each event, preserve its original `message` and other fields, and add `Ai Detection` and `Ai statement`. It writes a new `*_Ai.ndjson` file in a chosen output folder. See [AI log enrichment](docs/log-enrichment.md) for account setup, commands for every OS, and Splunk import steps.
+
 | Team member | Project role |
 | --- | --- |
 | Edgar Lopez | Lead Architect, Splunk integration, shared interface design |
@@ -13,6 +15,7 @@ Record implementation contributions as the team reviews and commits work. The st
 
 ## Quick start
 
+- **Add AI explanations to firewall logs before Splunk:** follow [AI log enrichment](docs/log-enrichment.md). Start with its free dry run; live analysis uses an API project key and API credits/billing.
 - **Try the app:** follow [Set up and run](#set-up-and-run), then [Review a flow](#review-a-flow). The generated sample lets you try the app without Splunk or a downloaded dataset.
 - **Work with a dataset in Splunk:** follow [Import and export a CSV with Splunk](#import-and-export-a-csv-with-splunk). This browser workflow is the same on macOS, Windows, and Linux.
 - **Contribute code:** run the checks under [Development and verification](#development-and-verification) before opening a pull request.

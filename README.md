@@ -11,35 +11,101 @@ The local dashboard helps a security analyst decide which network flows to inves
 
 Record implementation contributions as the team reviews and commits work. The starter includes generated synthetic data for the integration demo. The team still needs to verify the CICIDS2017 normalization and Splunk round trip and evaluate detection on held-out laboratory flows.
 
-## Run on Linux Mint
+## Edgar's first task: dataset and Splunk only
 
-Use Python 3.12. From the project directory, create a virtual environment, install dependencies, and prepare a demo bundle.
+You can do this part from a Mac, Windows PC, or Linux computer using Splunk Web in a browser. You do not need to run the Python app for this task. Use the team's existing Splunk Web address and an account allowed to upload data. Ask for that address/access if you do not have it. A native Splunk installation on your own computer is optional; supported operating systems depend on the Splunk version and hardware, so check the [Splunk system requirements](https://help.splunk.com/en/splunk-enterprise/administer/install-and-upgrade/10.6/plan-your-splunk-enterprise-installation/system-requirements-for-use-of-splunk-enterprise-on-premises) before attempting one.
 
-```bash
-python3 --version
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m capstone.demo
+1. Pick one CICIDS2017 CSV file containing timestamps and source/destination information. Keep the original file unchanged and note its download source and filename.
+2. In Splunk Web, open **Settings > Add Data > Upload** and select the CSV.
+3. Check the preview: the source type should be CSV, columns should be separate fields, and timestamps should match the file. Confirm the dataset's time zone rather than assuming your Mac/PC's local time zone.
+4. Select an index you are allowed to use. Write down its name, then review and submit the upload. If uploading is unavailable, ask the Splunk administrator for help.
+5. Open **Search & Reporting**, set the time picker to **All time** because CICIDS2017 contains historical events, and run this query. Replace `YOUR_INDEX_NAME` with your actual index; select only the uploaded source file if that index contains other data.
+
+   ```spl
+   index=YOUR_INDEX_NAME
+   | head 30
+   ```
+
+6. Export the results as **CSV** using the search's **Export** control.
+7. Send Luis the CSV, a screenshot of the search/results, the original dataset filename, the index name, and the time zone you used through the team's agreed channel. Keep raw source files, IP addresses, labels, and credentials out of GitHub demo files.
+
+This first export proves that the dataset can go into Splunk and come back out. It may contain raw dataset columns and is **not yet a dashboard-ready CSV**. Luis handles normalization and checks with Edgar before the final nine-column export in [Splunk exchange](#splunk-exchange). Keep attack labels separate from the scoring input.
+
+References: [Splunk CSV field extraction](https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/get-data-in/10.6/configure-indexed-field-extraction/extract-fields-from-files-with-structured-data) and [exporting search results](https://help.splunk.com/en/splunk-enterprise/search/search-manual/10.0/export-search-results/export-data-using-splunk-web). Button labels can vary by Splunk version.
+
+## Run the app on macOS, Windows, or Linux
+
+Install **Python 3.12** and **Git** first. A classmate must accept the GitHub collaborator invitation before cloning this private repository. In macOS/Linux **Terminal**, or Windows **PowerShell**, download the project once:
+
+```text
+git clone https://github.com/Rada1647/UMGC-network-incident-capstone.git
+cd UMGC-network-incident-capstone
 ```
 
-If `venv` is unavailable on Mint 22, install it with `sudo apt install python3-venv`. If the system `python3` has a different version, use an installed `python3.12` interpreter for the venv.
+If you already have the project, open its folder instead of cloning it again. Run all commands below from that folder. Create a separate virtual environment on each computer; generate the local demo/model there as well.
 
-In the first terminal, start the API with one worker.
-
-```bash
-source .venv/bin/activate
-python -m uvicorn capstone.api:app --host 127.0.0.1 --port 8000 --workers 1
-```
-
-In a second terminal from the project directory, start the dashboard.
+### macOS Terminal or Linux Terminal
 
 ```bash
-source .venv/bin/activate
-python -m streamlit run dashboard.py
+python3.12 --version
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m capstone.demo
 ```
 
-Open `http://127.0.0.1:8501`. Both processes use loopback. Run them as the local analyst. FastAPI defaults to `var/` for its database, model, and asset map. `CAPSTONE_DATA_DIR` selects a different local directory. If you change the API port, set `CAPSTONE_API_PORT` in the dashboard terminal to match.
+The version command must report **3.12.x**. If `python3.12` is missing, install Python 3.12 before continuing; do not replace the operating system's Python. On Mint 22, if the installed Python 3.12 lacks `venv`, install its support with `sudo apt install python3.12-venv`. See [Python on macOS](https://docs.python.org/3.12/using/mac.html) for Mac installation guidance.
+
+### Windows PowerShell
+
+```powershell
+py -3.12 --version
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m capstone.demo
+```
+
+The version command must report **3.12.x**. If `py` or Python 3.12 is missing, install Python 3.12 with its launcher, reopen PowerShell, and try again. See [Python on Windows](https://docs.python.org/3.12/using/windows.html).
+
+These instructions call the environment's Python directly, so you do not need to activate it or change PowerShell execution policy. See the [Python virtual environment guide](https://docs.python.org/3.12/library/venv.html).
+
+### Start both services
+
+Keep two terminals open in the project folder. In **terminal 1**, start FastAPI with the command for your operating system and leave it running.
+
+macOS/Linux:
+
+```bash
+.venv/bin/python -m uvicorn capstone.api:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn capstone.api:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+In **terminal 2**, start the dashboard and leave it running.
+
+macOS/Linux:
+
+```bash
+.venv/bin/python -m streamlit run dashboard.py
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run dashboard.py
+```
+
+Open `http://127.0.0.1:8501` in a browser. Both processes use loopback on the same computer. Run them as your regular user. Stop either service with **Ctrl+C** in its terminal, including on a Mac.
+
+FastAPI defaults to `var/` for its database, model, and asset map. `CAPSTONE_DATA_DIR` selects a different local directory; use the same directory when generating the demo and starting/restarting FastAPI. If you change the API port, set `CAPSTONE_API_PORT` in the dashboard terminal to match. Environment variable syntax differs by shell:
+
+| Setting | macOS/Linux Terminal (bash/zsh) | Windows PowerShell |
+| --- | --- | --- |
+| Data directory example | `export CAPSTONE_DATA_DIR="var"` | `$env:CAPSTONE_DATA_DIR = "var"` |
+| API port example | `export CAPSTONE_API_PORT="8000"` | `$env:CAPSTONE_API_PORT = "8000"` |
 
 ## Review a flow
 
@@ -82,14 +148,28 @@ FastAPI owns all database access. A transaction saves one run and its results to
 
 ## Tests and portfolio evidence
 
+macOS/Linux, from the project folder:
+
 ```bash
-python -m pip install -r requirements-dev.txt
-coverage run --source=capstone,dashboard -m unittest discover -s tests -v
-coverage report -m
-python -m scripts.smoke_test
-python -m scripts.benchmark
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m coverage run --source=capstone,dashboard -m unittest discover -s tests -v
+.venv/bin/python -m coverage report -m
+.venv/bin/python -m scripts.smoke_test
+.venv/bin/python -m scripts.benchmark
 ```
 
-The smoke test starts both services on loopback, submits the synthetic CSV through the same API client used by the dashboard, saves a review, and restarts the API to verify persistence. Follow the browser steps above to verify the dashboard interaction. With your regular API running, `python -m scripts.benchmark --http` also times the client request through SQLite and saves six synthetic analyses to that API's database.
+Windows PowerShell, from the project folder:
 
-The GitHub workflow runs tests, records coverage, and launches a clean source snapshot on the runner. Once the team pushes to GitHub, save the run link and screenshots of the successful test and smoke steps, and retain the downloaded evidence artifact. Capture the real-data demo and review a teammate’s pull request before describing those results in the presentation or position paper. See [verification and handoff](docs/verification.md) for measured starter results and the evidence still needed.
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m coverage run --source=capstone,dashboard -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m coverage report -m
+.\.venv\Scripts\python.exe -m scripts.smoke_test
+.\.venv\Scripts\python.exe -m scripts.benchmark
+```
+
+The smoke test starts both services on loopback, submits the synthetic CSV through the same API client used by the dashboard, saves a review, and restarts the API to verify persistence. Follow the browser steps above to verify the dashboard interaction. With your regular API running, add `--http` to the benchmark command for your operating system to also time the client request through SQLite; it saves six synthetic analyses to that API's database.
+
+Confirmed local and GitHub Actions verification currently covers Linux/Ubuntu. The macOS and Windows commands follow Python's platform conventions but have not yet been executed on those systems. Keep the dependency pins unchanged and record the OS, Python version, command, and full error if a teammate's setup fails.
+
+The GitHub workflow runs tests, records coverage, and launches a clean source snapshot on Ubuntu. Successful runs and a downloaded evidence artifact are recorded in [verification and handoff](docs/verification.md). Retain the final run link, screenshots, and artifact for the presentation. Capture the real-data demo and review a teammate’s pull request before describing those results in the presentation or position paper.

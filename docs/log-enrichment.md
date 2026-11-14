@@ -90,7 +90,9 @@ Windows PowerShell:
 
 The new file is named `firewall_logs_40_Ai.ndjson`. Verify the dry run reports the actual number of input events; the filename does not determine the count. Files are limited to 2 MiB, 1,000 events, and 32 KiB per event. Blank lines are ignored. Existing AI fields, duplicate JSON keys, invalid JSON, or nonfinite numbers are rejected before API requests.
 
-Existing output is never overwritten. Choose another output folder for another run. The complete file is published only after every assessment succeeds. An API refusal, incomplete response, access error, timeout, or invalid assessment stops the run without publishing a partial enriched file. Earlier requests may already have consumed credits. There are no automatic retries or resume support, so rerunning repeats those requests. A full output folder/disk or unsupported filesystem can also prevent saving; use a local filesystem supporting hard links (such as APFS, NTFS, or ext4).
+Existing output is never overwritten. Choose another output folder for another run. Before any model requests, a live run creates the output folder as needed, writes and syncs a temporary file, and checks hard-link support. A failed preparation stops the run without consuming API requests, and temporary files are cleaned up. A dry run checks the input and obvious output-path conflicts without creating folders or probing write access.
+
+The complete file is published only after every assessment succeeds. An API refusal, incomplete response, access error, timeout, or invalid assessment stops the run without publishing a partial enriched file. Earlier requests may already have consumed credits. There are no automatic retries or resume support, so rerunning repeats those requests. Permissions, disk space, or other filesystem conditions can still change after preparation and prevent saving; use a local filesystem supporting hard links (such as APFS, NTFS, or ext4).
 
 ## 6. Import the enriched file into Splunk
 

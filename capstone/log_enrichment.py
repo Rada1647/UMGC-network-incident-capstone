@@ -81,8 +81,11 @@ def plan_enrichment(source: Path, output_directory: Path, max_events: int = MAX_
     destination = output_directory.expanduser().resolve() / f"{source.stem}_Ai.ndjson"
     if source == destination or destination.exists() or destination.is_symlink():
         raise EnrichmentError("The output already exists or matches the input. Choose a new output folder.")
-    if destination.parent.exists() and not destination.parent.is_dir():
-        raise EnrichmentError("The output folder path points to a file.")
+    for ancestor in destination.parents:
+        if ancestor.exists():
+            if not ancestor.is_dir():
+                raise EnrichmentError("The output folder path contains a file.")
+            break
     with source.open("rb") as stream:
         raw = stream.read(MAX_FILE_BYTES + 1)
     if len(raw) > MAX_FILE_BYTES:
@@ -180,22 +183,38 @@ def enrich_file(plan: EnrichmentPlan, assess: Callable[[dict], Assessment]) -> P
     """Publish a complete new file, preserving input fields and refusing overwrite."""
     if plan.destination.exists() or plan.destination.is_symlink():
         raise EnrichmentError("The output already exists. Choose a new output folder.")
-    output = []
-    for line_number, event in plan.records:
-        try:
-            assessment = Assessment.model_validate(assess(deepcopy(event)))
-        except EnrichmentError as error:
-            raise EnrichmentError(f"Analysis failed at input line {line_number}: {error}") from None
-        except ValidationError:
-            raise EnrichmentError(f"Invalid assessment at input line {line_number}.") from None
-        output.append({**event, **assessment.model_dump(by_alias=True)})
-
-    plan.destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", prefix=".enrich-",
-                                         suffix=".tmp", dir=plan.destination.parent, delete=False) as stream:
-            temporary = Path(stream.name)
+        try:
+            plan.destination.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", prefix=".enrich-",
+                                             suffix=".tmp", dir=plan.destination.parent, delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write("\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            # Check the same hard-link operation used for final publication,
+            # without creating the final output or overwriting another file.
+            with tempfile.TemporaryDirectory(prefix=".enrich-check-", dir=plan.destination.parent) as probe:
+                os.link(temporary, Path(probe) / "link")
+        except OSError:
+            raise EnrichmentError(
+                "Cannot prepare the output folder for writing and hard-link publication. "
+                "Check the path, permissions, available space, and filesystem support. "
+                "No model requests were made."
+            ) from None
+
+        output = []
+        for line_number, event in plan.records:
+            try:
+                assessment = Assessment.model_validate(assess(deepcopy(event)))
+            except EnrichmentError as error:
+                raise EnrichmentError(f"Analysis failed at input line {line_number}: {error}") from None
+            except ValidationError:
+                raise EnrichmentError(f"Invalid assessment at input line {line_number}.") from None
+            output.append({**event, **assessment.model_dump(by_alias=True)})
+
+        with temporary.open("w", encoding="utf-8", newline="\n") as stream:
             for event in output:
                 stream.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n")
             stream.flush()

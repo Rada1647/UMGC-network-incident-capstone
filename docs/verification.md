@@ -1,5 +1,20 @@
 # Verification and handoff
 
+## Guided setup and simpler handoff (2026-11-15)
+
+The README now starts with the agreed firewall-log enrichment workflow. A new root-level `start.py` creates a computer-local Python 3.12 environment, installs the unchanged `requirements.txt`, validates the complete input, asks for an explicit model and confirmation, reads the API key privately, and prints the exact enriched file to upload to Splunk. Each run chooses a fresh output folder. The old CSV/dashboard setup is preserved separately in [dashboard reference](dashboard.md).
+
+Confirmed locally before opening the pull request:
+
+- **33 tests passed**, no skips, 1.456 seconds, including four guided-start tests. They verify that check-only mode needs no prompt/key/request, invalid later input stops before model/key prompts, declining analysis makes no request, and two successful mocked runs preserve original fields/source bytes while publishing separate complete outputs.
+- **84% measured coverage**, 871 statements, 140 missed, now including `start.py` in the coverage source list. The previous 88% total excluded this new launcher; these percentages have different denominators. The dashboard remains absent from the unit report. Fresh-process setup below is also outside unit coverage.
+- **Fresh installation passed** in a temporary folder whose name contains spaces, starting with no `.venv`: `start.py --check` installed the project's requirements and validated the one-event sample, with no API key or AI requests and no enriched file. The setup works when invoked from outside the project directory as well.
+- **Real-process smoke passed**: all 30 synthetic CSV flows scored, and the complete saved review reopened after an actual FastAPI restart.
+
+CI now adds guided-setup jobs on Ubuntu, macOS, and Windows. Each starts with Python 3.12 and runs `python start.py --check`, including fresh dependency installation. Check those jobs' results before claiming a platform passed; these jobs verify setup/sample validation, not a live paid API request, Splunk ingestion, or the full dashboard on Mac/Windows.
+
+Local evidence is retained in ignored `evidence/tests-guided-setup.txt`, `coverage-guided-setup.txt`, `guided-setup-clean-install.txt`, `smoke-guided-setup.txt`, and `guided-setup-smoke/`. The guided live branch was verified with mocked responses only. Separately, Luis reported a successful live sample run on November 15; the supplied generated file was inspected and confirmed to retain all original fields and add exactly the two nonempty AI fields. This does not establish model accuracy or a completed Splunk import. The enriched-firewall export connection to the older dashboard remains unimplemented.
+
 ## Output preparation refinement — review finding R1 (2026-11-14)
 
 Implemented on `fix/enrichment-output-preflight` for teammate review. The planner rejects regular files anywhere in the output path. Before calling the assessor, a live run now creates the output directory, writes and syncs a temporary file, and probes hard-link publication without creating the final output. Preparation failures report that no model requests were made. Temporary files are cleaned up on both setup and assessment failures; complete-file publication and no-overwrite protection remain in place. Disk space, permissions, and filesystem conditions can still change after preparation.

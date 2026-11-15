@@ -1,5 +1,18 @@
 # Verification and handoff
 
+## Output preparation refinement — review finding R1 (2026-11-14)
+
+Implemented on `fix/enrichment-output-preflight` for teammate review. The planner rejects regular files anywhere in the output path. Before calling the assessor, a live run now creates the output directory, writes and syncs a temporary file, and probes hard-link publication without creating the final output. Preparation failures report that no model requests were made. Temporary files are cleaned up on both setup and assessment failures; complete-file publication and no-overwrite protection remain in place. Disk space, permissions, and filesystem conditions can still change after preparation.
+
+Confirmed under the pinned Python 3.12.14 environment:
+
+- **29 tests passed**, no skips, 1.482 seconds, including 15 enrichment tests. New regressions cover a file in the output ancestors, a path changed after planning, denied temporary-file creation, disk-sync failure, and unavailable hard links. Every preparation-failure case asserts zero assessor calls.
+- **88% coverage**, 771 statements, 89 missed; enrichment module 99%. The dashboard remains absent from this unit-coverage total, and the API client remains 0% in this report.
+- **Real-process smoke passed**: all 30 synthetic CSV flows scored, and the entire saved analysis reopened unchanged after restarting FastAPI, including review fields and timestamp.
+- `git diff --check` passed. No billable model calls were needed to verify this filesystem fix.
+
+Local evidence is in ignored `evidence/tests-output-preflight.txt`, `coverage-output-preflight.txt`, `smoke-output-preflight.txt`, and `output-preflight-smoke/`. Review findings R2 (Unicode record splitting) and R3 (interrupted HTTP response handling), along with live AI/Splunk verification, remain open. The existing prototype release tag still identifies the earlier reviewed baseline.
+
 ## Pre-Splunk AI enrichment addition (2026-11-07)
 
 Added `capstone/log_enrichment.py`, `scripts/enrich_logs.py`, a one-event synthetic NDJSON example, and [cross-platform enrichment instructions](log-enrichment.md). The command preserves the source file and all original event fields, including `message`, and adds the exact `Ai Detection` and `Ai statement` fields to a new `*_Ai.ndjson` file. It uses a configurable OpenAI Responses API model and project key, with strict structured output. No dependency pins or existing workflow configuration changed. The original CSV/Isolation Forest dashboard remains a separate supported route.

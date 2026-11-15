@@ -1,3 +1,4 @@
+import errno
 import io
 import json
 import unittest
@@ -47,6 +48,7 @@ class EnrichmentTests(unittest.TestCase):
         plan = plan_enrichment(self.source, self.output)
 
         def assess(event):
+            self.assertFalse(plan.destination.exists())
             event["metadata"] = "attempt to change original"
             return assessment()
 
@@ -114,6 +116,7 @@ class EnrichmentTests(unittest.TestCase):
         with self.assertRaisesRegex(EnrichmentError, "input line 3"):
             enrich_file(plan, assess)
         self.assertFalse(plan.destination.exists())
+        self.assertFalse(list(self.output.glob(".enrich-*")))
         self.assertEqual(self.source.read_bytes(), self.original)
 
     def test_dry_run_needs_no_credentials_and_makes_no_requests(self):
@@ -180,3 +183,41 @@ class EnrichmentTests(unittest.TestCase):
         self.output.write_text("not a folder")
         with self.assertRaises(EnrichmentError):
             plan_enrichment(self.source, self.output)
+
+    def test_file_in_output_ancestors_fails_before_assessment(self):
+        self.output.write_text("not a folder")
+        assess = Mock(return_value=assessment())
+        with self.assertRaises(EnrichmentError):
+            plan = plan_enrichment(self.source, self.output / "nested" / "post-scan")
+            enrich_file(plan, assess)
+        assess.assert_not_called()
+        self.assertEqual(self.output.read_text(), "not a folder")
+        self.assertEqual(self.source.read_bytes(), self.original)
+
+    def test_output_path_changed_after_planning_fails_before_assessment(self):
+        plan = plan_enrichment(self.source, self.output)
+        self.output.write_text("created after validation")
+        assess = Mock(return_value=assessment())
+        with self.assertRaisesRegex(EnrichmentError, "No model requests were made"):
+            enrich_file(plan, assess)
+        assess.assert_not_called()
+        self.assertEqual(self.output.read_text(), "created after validation")
+        self.assertEqual(self.source.read_bytes(), self.original)
+
+    def test_output_preparation_failures_make_no_assessment_calls(self):
+        cases = [
+            ("tempfile.NamedTemporaryFile", PermissionError(errno.EACCES, "permission denied")),
+            ("os.fsync", OSError(errno.ENOSPC, "no space left")),
+            ("os.link", OSError(errno.EOPNOTSUPP, "hard links unsupported")),
+        ]
+        for operation, error in cases:
+            with self.subTest(operation=operation):
+                plan = plan_enrichment(self.source, self.output)
+                assess = Mock(return_value=assessment())
+                with patch(f"capstone.log_enrichment.{operation}", side_effect=error):
+                    with self.assertRaisesRegex(EnrichmentError, "No model requests were made"):
+                        enrich_file(plan, assess)
+                assess.assert_not_called()
+                self.assertFalse(plan.destination.exists())
+                self.assertFalse(list(self.output.glob(".enrich-*")))
+                self.assertEqual(self.source.read_bytes(), self.original)

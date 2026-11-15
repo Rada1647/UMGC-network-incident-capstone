@@ -1,4 +1,6 @@
-# Add AI explanations to logs before Splunk
+# Manual AI log-enrichment reference
+
+**New users: follow the [simple guided setup in the README](../README.md).** This page is optional reference for running commands directly.
 
 This command implements the workflow shown in the team's firewall-log example:
 
@@ -12,7 +14,7 @@ This is a separate route from the existing Isolation Forest dashboard. Firewall 
 
 ## 1. Set up the project once
 
-Follow the [README setup](../README.md#set-up-and-run) to clone the repository, enter its folder, create `.venv`, and install `requirements.txt` with Python 3.12. You can skip `capstone.demo` and starting the services if you only want log enrichment. Run the following commands from the repository folder, not your home directory.
+Follow the [README](../README.md) to open the extracted project folder and run `python3.12 start.py --check` (Mac/Linux) or `py -3.12 start.py --check` (Windows). This creates `.venv`, installs `requirements.txt`, and checks the sample. Then you can use the direct commands below from that same folder. No demo generation or servers are needed.
 
 The included `examples/firewall_sample.ndjson` contains **one synthetic event** transcribed from the example image. It is not the team's full 40-event file. NDJSON means one complete JSON object on each line, with no surrounding array. A JSON object spread over several lines, as displayed in the image, must be saved as a single line in the file.
 

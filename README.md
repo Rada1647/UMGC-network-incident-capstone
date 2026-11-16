@@ -55,12 +55,14 @@ python3.12 start.py --check
 
 On Windows, use `py -3.12 start.py --check`. Expected: **`CHECK PASSED`**. This installs dependencies and validates the sample; it does not ask for a key, send logs to AI, or write an enriched file.
 
+**No API key?** Use the saved result instead: [`examples/firewall_sample_Ai.ndjson`](examples/firewall_sample_Ai.ndjson). The team produced it on 2026-11-15 by running this program on the included sample with a real API key. It is the same file a live run creates, so you can open it to see the two AI fields and upload it to Splunk in step 4 without an API key, billing, or Python setup.
+
 ## 4. Upload the result into Splunk
 
 After a successful AI run, the terminal prints **`UPLOAD THIS FILE TO SPLUNK`**, followed by the full file path. Every run gets a fresh folder under `var/post-scan/`.
 
 1. Open **Splunk Web → Settings → Add Data → Upload**.
-2. Select the printed **`*_Ai.ndjson`** file.
+2. Select the printed **`*_Ai.ndjson`** file, or `examples/firewall_sample_Ai.ndjson` if you skipped the AI run.
 3. Choose source type **`_json`**. Check that each log is a separate event and its timestamp and AI fields appear correctly.
 4. Select an index you can write to and submit.
 5. Open **Search & Reporting**, select **All time**, and search your index. This example assumes you chose `capstone_firewall` and processed the sample:

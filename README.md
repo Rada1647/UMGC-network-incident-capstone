@@ -94,6 +94,7 @@ Use an [OpenAI API project key](https://platform.openai.com/api-keys) with activ
 
 - [Manual enrichment commands and details](docs/log-enrichment.md)
 - [Older CSV dashboard: purpose and startup](docs/dashboard.md) — a separate demo; the enriched-log CSV connection is not implemented yet.
+- [Analyst review CSV export](docs/analyst-review-export.md) — optional download of saved network-flow analysis and review decisions from the Streamlit dashboard.
 - [Developer tests and checks](docs/dashboard.md#development-and-verification)
 - [Confirmed verification results](docs/verification.md)
 

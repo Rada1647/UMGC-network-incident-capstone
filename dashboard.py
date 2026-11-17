@@ -3,6 +3,7 @@ import streamlit as st
 from capstone.client import ApiClient, ClientError
 from capstone.contracts import ReviewStatus, StoredAnalysis
 from capstone.csv_adapter import RowError, parse_export
+from capstone.review_export import export_review_csv
 
 PRIORITIES = ["high", "medium", "low"]
 STATUSES: tuple[ReviewStatus, ...] = ("unreviewed", "reviewed", "dismissed")
@@ -38,6 +39,14 @@ def display_analysis(client: ApiClient, analysis: StoredAnalysis) -> None:
         st.info("Demo model trained on synthetic flows. Use it to verify the review workflow.")
     if analysis.warnings:
         st.warning(f"{len(analysis.warnings)} flows used standard importance for an unknown asset.")
+
+    st.download_button(
+        "Download analyst review results (CSV)",
+        data=export_review_csv(analysis),
+        file_name=f"analysis_{analysis.analysis_id}_reviews.csv",
+        mime="text/csv",
+        help="Exports all analyzed flows and their saved review decisions; no new analysis is run.",
+    )
 
     selected_priorities = st.multiselect("Show priorities", PRIORITIES, default=PRIORITIES)
     visible = sorted(

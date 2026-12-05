@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form version="1.1" theme="dark">
+  <label>CMSC 495 Security Operations | Demo</label>
+  <description>Classic Splunk dashboard for synthetic firewall telemetry. Counts represent log records unless stated otherwise. Use All time to see the October 28, 2026 sample.</description>
+  <!-- ADDITIONAL AI-ENRICHED REPORTS: original panels above remain unchanged -->
+  <fieldset submitButton="false">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>0</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="dropdown" token="category" searchWhenChanged="true">
+      <label>Threat category</label>
+      <choice value="*">All categories</choice>
+      <choice value="unauthorized_access">Unauthorized access</choice>
+      <choice value="ddos">DDoS</choice>
+      <choice value="ip_spoofing_malformed_packets">Spoofing / malformed packets</choice>
+      <choice value="malware_bot_traffic">Malware and bot traffic</choice>
+      <choice value="unapproved_application">Unapproved applications</choice>
+      <default>*</default>
+    </input>
+    <input type="dropdown" token="severity" searchWhenChanged="true">
+      <label>Severity</label>
+      <choice value="*">All severities</choice>
+      <choice value="critical">Critical</choice>
+      <choice value="high">High</choice>
+      <choice value="medium">Medium</choice>
+      <choice value="low">Low</choice>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>AI Findings | Enriched Records</title>
+      <single>
+        <search>
+          <query>index=main
+| spath path="Ai Detection" output=ai_detection
+| where isnotnull(ai_detection) AND len(trim(ai_detection))&gt;0
+| stats dc(source) as AI_Enriched_Files</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="rangeColors">["0x53a051","0x0877a6","0xf8be34","0xf1813f","0xdc4e41"]</option>
+        <option name="refresh.display">progressbar</option>
+        <option name="underLabel">Distinct event IDs with AI analysis</option>
+      </single>
+    </panel>
+    <panel>
+      <title>AI Findings | Critical and High</title>
+      <single>
+        <search>
+          <query>index=main
+| spath path="Ai Detection" output=ai_detection
+| where isnotnull(ai_detection) AND len(trim(ai_detection))&gt;0
+| eval severity_level=lower(trim(severity))
+| where severity_level IN ("critical","high")
+| stats count as Critical_High</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="refresh.display">progressbar</option>
+        <option name="underLabel">AI-enriched critical/high records</option>
+      </single>
+    </panel>
+    <panel>
+      <title>AI Findings | Affected Sources</title>
+      <single>
+        <search>
+          <query>index=main
+| spath path="Ai Detection" output=ai_detection
+| where isnotnull(ai_detection) AND len(trim(ai_detection))&gt;0
+| stats dc(src_ip) as Affected_Sources</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="rangeColors">["0x53a051","0x0877a6","0xf8be34","0xf1813f","0xdc4e41"]</option>
+        <option name="refresh.display">progressbar</option>
+        <option name="underLabel">Distinct sources with AI findings</option>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>AI Findings | Review Queue</title>
+      <table>
+        <search>
+          <query>index=main
+| spath path="Ai Detection" output=ai_detection
+| spath path=timestamp output=log_timestamp
+| spath path=event_id output=log_event_id
+| spath path=finding output=event_finding
+| spath path=severity output=event_severity
+| spath path=src_ip output=source_ip
+| spath path=device output=device_name
+| where isnotnull(ai_detection) AND len(trim(ai_detection))&gt;0
+| eval severity_level=lower(trim(event_severity))
+| eval is_firewall=if(match(log_event_id,"^FW-"),1,0)
+| where (is_firewall=1 AND severity_level IN ("medium","high","critical"))
+    OR (is_firewall=0 AND severity_level IN ("high","critical"))
+| eval affected_source=coalesce(source_ip,device_name,host)
+| eval event_time=coalesce(log_timestamp,strftime(_time,"%Y-%m-%d %H:%M:%S"))
+| sort 0 - _time
+| table event_time event_finding ai_detection event_severity affected_source
+| rename event_time as "Timestamp", event_finding as "Finding", ai_detection as "AI Detection", event_severity as "Severity", affected_source as "Affected Source"</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="refresh.display">progressbar</option>
+        <option name="rowNumbers">true</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Total firewall records</title>
+      <single>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | stats count as total</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="underLabel">Matching records</option>
+        <option name="colorBy">value</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Critical findings</title>
+      <single>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | search severity=critical | stats count as critical</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="underLabel">Critical records</option>
+      </single>
+    </panel>
+    <panel>
+      <title>High severity findings</title>
+      <single>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | search severity=high | stats count as high</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="underLabel">High-severity records</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Unique source IPs</title>
+      <single>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | stats dc(src_ip) as sources</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="underLabel">Distinct source IPs</option>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Severity distribution</title>
+      <chart>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | stats count as Events by severity | eval Rank=case(severity="critical",1,severity="high",2,severity="medium",3,severity="low",4,true(),5) | sort Rank | fields severity Events</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Threat categories</title>
+      <chart>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | stats count as Events by category | sort - Events</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Firewall actions</title>
+      <chart>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | stats count as Events by action | sort - Events</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.legend.placement">right</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Activity over time</title>
+      <chart>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | timechart span=5m count as Events</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">line</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Notable critical and high findings</title>
+      <table>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | search severity IN (critical,high) | eval Time=strftime(_time,"%Y-%m-%d %H:%M:%S") | table Time event_id severity category finding action src_ip dest_ip dest_port event_count rule_id | sort - Time</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="rowNumbers">true</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Network devices</title>
+      <chart>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | stats count as Events by device | sort - Events</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Largest reported event bursts</title>
+      <table>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | sort - event_count | head 10 | table event_id finding severity src_ip dest_ip event_count distinct_src_ips action</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="rowNumbers">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>All matching firewall events</title>
+      <table>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | eval Time=strftime(_time,"%Y-%m-%d %H:%M:%S") | sort - _time | table Time event_id device category finding severity action src_ip dest_ip dest_port protocol event_count message</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="rowNumbers">true</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>AI Findings | Severity Breakdown</title>
+      <chart>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | spath path="Ai Detection" output=ai_detection | spath path="Ai statement" output=ai_statement | where isnotnull(ai_detection) AND len(trim(ai_detection))&gt;0 | dedup event_id | stats count as AI_Findings by severity | sort - AI_Findings</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>AI Findings | Threat Categories</title>
+      <chart>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | spath path="Ai Detection" output=ai_detection | spath path="Ai statement" output=ai_statement | where isnotnull(ai_detection) AND len(trim(ai_detection))&gt;0 | dedup event_id | stats count as AI_Findings by category | sort - AI_Findings</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>AI Findings | Analyst Explanation and Evidence</title>
+      <table>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | spath path="Ai Detection" output=ai_detection | spath path="Ai statement" output=ai_statement | where isnotnull(ai_detection) AND len(trim(ai_detection))&gt;0 | dedup event_id | eval Time=strftime(_time,"%Y-%m-%d %H:%M:%S") | table Time event_id device severity action src_ip dest_ip event_count ai_detection ai_statement | rename ai_detection as "AI Detection" ai_statement as "AI Statement" | sort - Time</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="rowNumbers">true</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>AI Findings | Timeline</title>
+      <chart>
+        <search>
+          <query>index=main sourcetype="_json" event_id=FW-* | search category=$category$ severity=$severity$ | spath path="Ai Detection" output=ai_detection | spath path="Ai statement" output=ai_statement | where isnotnull(ai_detection) AND len(trim(ai_detection))&gt;0 | dedup event_id | timechart span=5m count as AI_Findings</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">line</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+  </row>
+</form>

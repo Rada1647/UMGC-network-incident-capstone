@@ -10,6 +10,26 @@ Original logs → Python + AI → Enriched file → Splunk → Human review
 
 The original logs stay unchanged. Each new log keeps its original `message` and gains **`Ai Detection`** and **`Ai statement`**.
 
+## Before You Get Started
+
+If you are new to Splunk, two guides are available in the `doc` folder to help you get started:
+
+- **Splunk_Quick_Installation_Guide** — Download and install Splunk Enterprise on your Mac or Windows device.
+- **Splunk_HOW TO_Guide** — Set up your dashboard, upload logs, and view reports in Splunk.
+
+### Project Workflow
+
+The goal is to compare original security logs with AI-enriched logs using Splunk.
+
+1. Install Splunk Enterprise.
+2. Log in to your local Splunk instance.
+3. Create the **CMSC 495** dashboard.
+4. Upload the original JSON log file.
+5. Run the project's AI workflow to generate an enriched log file.
+6. Upload the AI-enriched JSON file into Splunk.
+7. Review the updated dashboard and AI findings.
+
+
 ## 1. Get the project and Python
 
 - Install **Python 3.12**: [Mac](https://www.python.org/downloads/macos/) · [Windows](https://www.python.org/downloads/windows/). On Linux, use your distribution's Python 3.12 package, including `venv` support. On Linux Mint/Ubuntu with Python 3.12 packages, that is `sudo apt install python3.12 python3.12-venv`.

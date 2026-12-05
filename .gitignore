@@ -8,3 +8,7 @@ var/
 *.sqlite3*
 *.joblib
 .env
+
+# Local IDE and macOS files
+.idea/
+.DS_Store
